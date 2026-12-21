@@ -1,12 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_application_2/task.dart';
 
 class HomeState {
-  final int counter;
-  final Color color;
+  final List<Task> tasks;
+  final String? message;
+  final bool isError;
 
-  const HomeState({required this.counter, required this.color});
-
-  HomeState copyWith({int? counter, Color? color}) {
-    return HomeState(counter: counter ?? this.counter, color: color ?? this.color);
-  }
+  const HomeState({this.tasks = const [], this.message, this.isError = false});
 }

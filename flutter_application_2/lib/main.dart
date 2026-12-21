@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_2/home/settings_cubit.dart';
+import 'package:flutter_application_2/home/home_cubit.dart';
 import 'package:flutter_application_2/home/home_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,15 +8,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 //import 'package:todo_list11flu/home/home_page.dart';
 
 void main() {
-  runApp(BlocProvider(create: (_) => SettingsCubit(), child: const MyApp()));
+  runApp(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => SettingsCubit()),
+        BlocProvider(create: (_) => HomeCubit()),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
-
-  void main() {
-    runApp(BlocProvider(create: (_) => SettingsCubit(), child: const MyApp()));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +44,7 @@ class MyApp extends StatelessWidget {
           darkTheme: ThemeData(
             brightness: Brightness.dark,
             scaffoldBackgroundColor: const Color(0xFF211D2B),
-            
+
             colorScheme: const ColorScheme.dark(
               primary: Color(0xFFD6C4F5),
               secondary: Color(0xFFB99AE8),
