@@ -4,24 +4,35 @@ import 'package:flutter_application_2/home/home_cubit.dart';
 import 'package:flutter_application_2/home/home_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 //import 'package:todo_list11flu/home/home_page.dart';
 
-void main() {
+void main() async {
+  final prefs = await SharedPreferences.getInstance();
+  final isDarkTheme = prefs.getBool('isDarkTheme') ?? false;
+  print("isDarkTheme : $isDarkTheme");
+
   runApp(
     MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => SettingsCubit()),
         BlocProvider(create: (_) => HomeCubit()),
       ],
-      child: const MyApp(),
+      child: MyApp(isDarkTheme: isDarkTheme),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class MyApp extends StatefulWidget {
+  bool isDarkTheme;
+ MyApp({super.key, required this.isDarkTheme});
 
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<SettingsCubit, bool>(
@@ -73,9 +84,9 @@ class MyApp extends StatelessWidget {
             ),
           ),
           // Переключение темы
-          themeMode: state ? ThemeMode.dark : ThemeMode.light,
+          themeMode: widget.isDarkTheme ? ThemeMode.dark : ThemeMode.light,
 
-          home: const MyHomePage(title: 'Flutter Demo Home Page'),
+          home: MyHomePage(onThemeChanged: onThemeChanged),
 
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
@@ -85,7 +96,15 @@ class MyApp extends StatelessWidget {
           supportedLocales: const [Locale('ru', 'RU')],
           locale: const Locale('ru', 'RU'),
         );
+
+
       },
     );
+  }
+
+  void onThemeChanged(bool isDarkTheme) {
+    setState(() {
+      widget.isDarkTheme = isDarkTheme;
+    });
   }
 }

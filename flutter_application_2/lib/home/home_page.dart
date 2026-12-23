@@ -8,9 +8,10 @@ import 'package:flutter_application_2/task.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class MyHomePage extends StatelessWidget {
-  const MyHomePage({super.key, required this.title});
+  final Function(bool) onThemeChanged;
+  const MyHomePage({super.key, required this.onThemeChanged});
 
-  final String title;
+  // final String title;
   // int counter = 0;
   // List<String> _todoList = ["Прочитать книгу", ""]
 
@@ -48,7 +49,12 @@ class MyHomePage extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => SettingsPage()),
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider(
+                        create: (_) => SettingsCubit(),
+                        child: SettingsPage(onThemeChanged: onThemeChanged),
+                      ),
+                    ),
                   );
                 },
               ),
@@ -102,7 +108,9 @@ class MyHomePage extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: todayTasks.isEmpty
                               ? 0
-                              : todayTasks.where((task) => task.isCompleted).length /
+                              : todayTasks
+                                        .where((task) => task.isCompleted)
+                                        .length /
                                     todayTasks.length,
                           minHeight: 10,
                           backgroundColor: Colors.grey.shade200,

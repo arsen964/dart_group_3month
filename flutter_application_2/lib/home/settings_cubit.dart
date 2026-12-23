@@ -2,14 +2,23 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_2/home/home_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SettingsCubit extends Cubit<bool> {
   SettingsCubit() : super(false);
 
-  void changeTheme() {
+  void changeTheme() async {
+     final prefs = await SharedPreferences.getInstance();
+    prefs.setBool('isDarkTheme', !state);
     emit(!state);
   }
 
+void _loadTheme() async {
+  final prefs = await SharedPreferences.getInstance();
+  final isDarkTheme = prefs.getBool('isDarkTheme') ?? false;
+  emit(isDarkTheme);
+}
+  
   // void intcrementCounter() {
   //   emit(state + 1);
   // }
