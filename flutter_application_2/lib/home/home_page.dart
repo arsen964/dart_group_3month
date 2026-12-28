@@ -1,30 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_2/add/add_page.dart';
-import 'package:flutter_application_2/home/settings_cubit.dart';
+import 'package:flutter_application_2/settings/settings_cubit.dart';
 import 'package:flutter_application_2/home/home_state.dart';
 import 'package:flutter_application_2/home/home_cubit.dart';
-import 'package:flutter_application_2/home/settings_page.dart';
-import 'package:flutter_application_2/task.dart';
+import 'package:flutter_application_2/settings/settings_page.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class MyHomePage extends StatelessWidget {
-  final Function(bool) onThemeChanged;
-  const MyHomePage({super.key, required this.onThemeChanged});
+class MyHomePage extends StatefulWidget {
+  const MyHomePage({super.key});
+  @override
+  State<MyHomePage> createState() => _MyHomePageState();
+}
 
-  // final String title;
-  // int counter = 0;
-  // List<String> _todoList = ["Прочитать книгу", ""]
-
+class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<HomeCubit, HomeState>(
       builder: (context, state) {
         final tasks = state.tasks;
-        final today = DateTime.now();
-        final todayTasks = tasks.where((task) {
-          return task.date.year == today.year &&
-              task.date.month == today.month &&
-              task.date.day == today.day;
+        final selectedDate = state.selectedDate ?? DateTime.now();
+
+        final selectedTasks = tasks.where((todo) {
+          final date = DateTime.tryParse(todo.deadline);
+
+          if (date == null) return false;
+
+          return date.year == selectedDate.year &&
+              date.month == selectedDate.month &&
+              date.day == selectedDate.day;
         }).toList();
         return Scaffold(
           appBar: AppBar(
@@ -50,10 +54,7 @@ class MyHomePage extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => BlocProvider(
-                        create: (_) => SettingsCubit(),
-                        child: SettingsPage(onThemeChanged: onThemeChanged),
-                      ),
+                      builder: (_) => const SettingsPage(),
                     ),
                   );
                 },
@@ -66,61 +67,84 @@ class MyHomePage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Контейнер прогресса
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.shade200),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Сегодня',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            '${todayTasks.where((task) => task.isCompleted).length}/${todayTasks.length}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.blueAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 15),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: LinearProgressIndicator(
-                          value: todayTasks.isEmpty
-                              ? 0
-                              : todayTasks
-                                        .where((task) => task.isCompleted)
-                                        .length /
-                                    todayTasks.length,
-                          minHeight: 10,
-                          backgroundColor: Colors.grey.shade200,
-                          color: Colors.blueAccent,
+                // Контейнер прогресса
+                GestureDetector(
+                  onTap: () async {
+                    final pickedDate = await showDatePicker(
+                      context: context,
+                      initialDate: selectedDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2035),
+                      locale: const Locale('ru', 'RU'),
+                    );
+
+                    if (pickedDate != null && context.mounted) {
+                      context.read<HomeCubit>().selectDate(pickedDate);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.grey.shade200),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${selectedDate.day}.${selectedDate.month}.${selectedDate.year}',
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              '${selectedTasks.where((todo) => todo.isDone).length}/${selectedTasks.length}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                color: Colors.blueAccent,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 15),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: LinearProgressIndicator(
+                            value: selectedTasks.isEmpty
+                                ? 0
+                                : selectedTasks
+                                          .where((todo) => todo.isDone)
+                                          .length /
+                                      selectedTasks.length,
+                            minHeight: 10,
+                            backgroundColor: Colors.grey.shade200,
+                            color: Colors.blueAccent,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            'Нажмите, чтобы выбрать дату',
+                            style: TextStyle(fontSize: 11, color: Colors.grey),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-
                 const SizedBox(height: 25),
 
                 const Text(
@@ -131,12 +155,21 @@ class MyHomePage extends StatelessWidget {
                 const SizedBox(height: 15),
 
                 Expanded(
-                  child: todayTasks.isEmpty
-                      ? const Center(child: Text('На сегодня нет задач'))
+                  child: selectedTasks.isEmpty
+                      ? Center(
+                          child: Text(
+                            'На ${selectedDate.day}.${selectedDate.month} нет задач',
+                            style: const TextStyle(color: Colors.grey),
+                          ),
+                        )
                       : ListView.builder(
-                          itemCount: todayTasks.length,
+                          itemCount: selectedTasks.length,
                           itemBuilder: (context, index) {
-                            final task = todayTasks[index];
+                            final todo = selectedTasks[index];
+
+                            final originalIndex = tasks.indexOf(todo);
+                            final deadline = DateTime.parse(todo.deadline);
+
                             return Card(
                               elevation: 0,
                               color: Theme.of(context).colorScheme.surface,
@@ -150,15 +183,15 @@ class MyHomePage extends StatelessWidget {
                                   horizontal: 12,
                                   vertical: 5,
                                 ),
-                                value: task.isCompleted,
+                                value: todo.isDone,
                                 title: Text(
-                                  task.title,
+                                  todo.title,
                                   style: TextStyle(
                                     fontSize: 15,
-                                    decoration: task.isCompleted
+                                    decoration: todo.isDone
                                         ? TextDecoration.lineThrough
                                         : TextDecoration.none,
-                                    color: task.isCompleted
+                                    color: todo.isDone
                                         ? Colors.grey
                                         : Theme.of(context)
                                               .colorScheme
@@ -166,12 +199,12 @@ class MyHomePage extends StatelessWidget {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '${task.date.day}.${task.date.month}.${task.date.year}',
+                                  '${deadline.day}.${deadline.month}.${deadline.year}',
                                 ),
                                 activeColor: Colors.blueAccent,
                                 onChanged: (value) {
                                   context.read<HomeCubit>().toggleTask(
-                                    tasks.indexOf(task),
+                                    originalIndex,
                                     value ?? false,
                                   );
                                 },
@@ -201,48 +234,4 @@ class MyHomePage extends StatelessWidget {
       },
     );
   }
-  // @override
-  // Widget build(BuildContext context) {
-  //   print("Home Page build");
-  //   return Scaffold(
-  //     appBar: AppBar(
-  //       backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-  //       title: Text(widget.title),
-  //     ),
-  //     body: Center(
-  //       child: Column(mainAxisAlignment: .center,
-  //       children: [
-  //         Expanded(child: ListView.builder(
-  //           itemCount: _todoList.length,
-  //           itemBuilder: (context, index) {
-  //             final item = _todoList[index];
-  //             return ListTile(
-  //               title: Text('$item'),
-  //             );
-
-  //           }
-  //           )
-
-  //         ],
-  //       ),
-  //     ),
-  //     floatingActionButton: FloatingActionButton(
-  //       onPressed: _onPlusTap,
-  //       tooltip: 'Increment',
-  //       child: const Icon(Icons.add),
-  //     ),
-  //   );
-  // }
-
-  // void _onPlusTap() {
-  //   // setState(() {
-  //   //   counter++;
-  //   // });
-
-  //   context.read<HomeCubit>().intcrementCounter();
-  // }
-
-  // void _onChangedColor() {
-  //   context.read<HomeCubit>().changeColor();
-  // }
 }

@@ -1,47 +1,53 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_application_2/home/settings_cubit.dart';
+import 'package:flutter_application_2/database/app_database.dart';
+import 'package:flutter_application_2/settings/settings_cubit.dart';
 import 'package:flutter_application_2/home/home_cubit.dart';
 import 'package:flutter_application_2/home/home_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hive/hive.dart';
+import 'package:flutter_application_2/onboarding/onboarding_page.dart';
 
 //import 'package:todo_list11flu/home/home_page.dart';
+late final AppDatabase appDatabase;
 
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   final isDarkTheme = prefs.getBool('isDarkTheme') ?? false;
-  print("isDarkTheme : $isDarkTheme");
+  final isOnboardingViewed = prefs.getBool('isOnboardingViewed') ?? false;
+
+  await Hive.initFlutter();
+  await Hive.openBox('todoBox');
+
+  appDatabase = AppDatabase();
 
   runApp(
     MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => SettingsCubit()),
+        BlocProvider(create: (_) => SettingsCubit(isDarkTheme)),
         BlocProvider(create: (_) => HomeCubit()),
       ],
-      child: MyApp(isDarkTheme: isDarkTheme),
+      child: MyApp(isOnboardingViewed: isOnboardingViewed),
     ),
   );
 }
 
-class MyApp extends StatefulWidget {
-  bool isDarkTheme;
- MyApp({super.key, required this.isDarkTheme});
+class MyApp extends StatelessWidget {
+  final bool isOnboardingViewed;
 
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
+  const MyApp({super.key, required this.isOnboardingViewed});
 
-class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<SettingsCubit, bool>(
-      builder: (context, state) {
+      builder: (context, isDarkTheme) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Flutter Demo',
 
-          // Светлая тема
           theme: ThemeData(
             brightness: Brightness.light,
             scaffoldBackgroundColor: Colors.white,
@@ -51,11 +57,9 @@ class _MyAppState extends State<MyApp> {
             ),
           ),
 
-          // Тёмная тема
           darkTheme: ThemeData(
             brightness: Brightness.dark,
             scaffoldBackgroundColor: const Color(0xFF211D2B),
-
             colorScheme: const ColorScheme.dark(
               primary: Color(0xFFD6C4F5),
               secondary: Color(0xFFB99AE8),
@@ -65,28 +69,27 @@ class _MyAppState extends State<MyApp> {
               onSecondary: Color(0xFF211D2B),
               outline: Color(0xFF493765),
             ),
-
             cardTheme: const CardThemeData(
               color: Color(0xFF30283D),
               elevation: 0,
             ),
-
             appBarTheme: const AppBarTheme(
               backgroundColor: Color(0xFF211D2B),
               foregroundColor: Colors.white,
               elevation: 0,
             ),
-
             textTheme: const TextTheme(
               bodyLarge: TextStyle(color: Colors.white),
               bodyMedium: TextStyle(color: Colors.white),
               titleLarge: TextStyle(color: Colors.white),
             ),
           ),
-          // Переключение темы
-          themeMode: widget.isDarkTheme ? ThemeMode.dark : ThemeMode.light,
 
-          home: MyHomePage(onThemeChanged: onThemeChanged),
+          themeMode: isDarkTheme ? ThemeMode.dark : ThemeMode.light,
+
+          home: isOnboardingViewed
+              ? const MyHomePage()
+              : const OnboardingPage(),
 
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
@@ -96,15 +99,7 @@ class _MyAppState extends State<MyApp> {
           supportedLocales: const [Locale('ru', 'RU')],
           locale: const Locale('ru', 'RU'),
         );
-
-
       },
     );
-  }
-
-  void onThemeChanged(bool isDarkTheme) {
-    setState(() {
-      widget.isDarkTheme = isDarkTheme;
-    });
   }
 }
