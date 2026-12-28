@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_2/add/add_page.dart';
-import 'package:flutter_application_2/settings/settings_cubit.dart';
 import 'package:flutter_application_2/home/home_state.dart';
 import 'package:flutter_application_2/home/home_cubit.dart';
 import 'package:flutter_application_2/settings/settings_page.dart';
-
+import 'package:flutter_application_2/todo_details/todo_details_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class MyHomePage extends StatefulWidget {
@@ -20,7 +19,6 @@ class _MyHomePageState extends State<MyHomePage> {
       builder: (context, state) {
         final tasks = state.tasks;
         final selectedDate = state.selectedDate ?? DateTime.now();
-
         final selectedTasks = tasks.where((todo) {
           final date = DateTime.tryParse(todo.deadline);
 
@@ -30,6 +28,7 @@ class _MyHomePageState extends State<MyHomePage> {
               date.month == selectedDate.month &&
               date.day == selectedDate.day;
         }).toList();
+
         return Scaffold(
           appBar: AppBar(
             title: Text(
@@ -45,7 +44,6 @@ class _MyHomePageState extends State<MyHomePage> {
             foregroundColor: Colors.black,
             elevation: 0,
             surfaceTintColor: Colors.transparent,
-
             iconTheme: const IconThemeData(color: Colors.white),
             actions: [
               IconButton(
@@ -53,9 +51,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const SettingsPage(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const SettingsPage()),
                   );
                 },
               ),
@@ -66,7 +62,6 @@ class _MyHomePageState extends State<MyHomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Контейнер прогресса
                 // Контейнер прогресса
                 GestureDetector(
                   onTap: () async {
@@ -145,6 +140,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 25),
 
                 const Text(
@@ -166,48 +162,81 @@ class _MyHomePageState extends State<MyHomePage> {
                           itemCount: selectedTasks.length,
                           itemBuilder: (context, index) {
                             final todo = selectedTasks[index];
-
                             final originalIndex = tasks.indexOf(todo);
                             final deadline = DateTime.parse(todo.deadline);
 
-                            return Card(
-                              elevation: 0,
-                              color: Theme.of(context).colorScheme.surface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
-                                side: BorderSide(color: Colors.grey.shade200),
-                              ),
-                              margin: const EdgeInsets.only(bottom: 12),
-                              child: CheckboxListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 5,
-                                ),
-                                value: todo.isDone,
-                                title: Text(
-                                  todo.title,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    decoration: todo.isDone
-                                        ? TextDecoration.lineThrough
-                                        : TextDecoration.none,
-                                    color: todo.isDone
-                                        ? Colors.grey
-                                        : Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(15),
+                              onTap: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => TodoDetailsPage(todo: todo),
                                   ),
+                                );
+                                context.read<HomeCubit>().refreshTodos();
+                              },
+                              child: Card(
+                                elevation: 0,
+                                color: Theme.of(context).colorScheme.surface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                  side: BorderSide(color: Colors.grey.shade200),
                                 ),
-                                subtitle: Text(
-                                  '${deadline.day}.${deadline.month}.${deadline.year}',
+                                margin: const EdgeInsets.only(bottom: 12),
+                                child: CheckboxListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 5,
+                                  ),
+                                  value: todo.isDone,
+                                  title: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          todo.title,
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            decoration: todo.isDone
+                                                ? TextDecoration.lineThrough
+                                                : TextDecoration.none,
+                                            color: todo.isDone
+                                                ? Colors.grey
+                                                : Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.edit_outlined),
+                                        onPressed: () async {
+                                          await Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  TodoDetailsPage(todo: todo),
+                                            ),
+                                          );
+
+                                          context
+                                              .read<HomeCubit>()
+                                              .refreshTodos();
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                  subtitle: Text(
+                                    '${deadline.day}.${deadline.month}.${deadline.year}',
+                                  ),
+                                  activeColor: Colors.blueAccent,
+                                  onChanged: (value) {
+                                    context.read<HomeCubit>().toggleTask(
+                                      originalIndex,
+                                      value ?? false,
+                                    );
+                                  },
                                 ),
-                                activeColor: Colors.blueAccent,
-                                onChanged: (value) {
-                                  context.read<HomeCubit>().toggleTask(
-                                    originalIndex,
-                                    value ?? false,
-                                  );
-                                },
                               ),
                             );
                           },

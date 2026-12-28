@@ -70,4 +70,13 @@ class HomeCubit extends Cubit<HomeState> {
   void clearMessage() {
     emit(HomeState(tasks: state.tasks, selectedDate: state.selectedDate));
   }
+
+  void refreshTodos() {
+    emit(
+      HomeState(
+        tasks: appDatabase.getTodoList(),
+        selectedDate: state.selectedDate,
+      ),
+    );
+  }
 }

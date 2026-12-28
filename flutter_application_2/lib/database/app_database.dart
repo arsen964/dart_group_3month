@@ -55,4 +55,9 @@ class AppDatabase {
       _saveTodos();
     }
   }
+
+  void deleteTodo(int id) {
+    _todoList.removeWhere((todo) => todo.id == id);
+    _saveTodos();
+  }
 }
