@@ -53,18 +53,11 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   void toggleTask(int index, bool value) {
-    final todo = state.tasks[index];
+    final updatedTasks = [...state.tasks];
 
-    todo.isDone = value;
+    updatedTasks[index].isDone = value;
 
-    appDatabase.updateTodo(todo);
-
-    emit(
-      HomeState(
-        tasks: appDatabase.getTodoList(),
-        selectedDate: state.selectedDate,
-      ),
-    );
+    emit(HomeState(tasks: updatedTasks, selectedDate: state.selectedDate));
   }
 
   void clearMessage() {
